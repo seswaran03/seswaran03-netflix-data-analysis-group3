@@ -1,0 +1,188 @@
+---
+title: "Grp3 - Assignment 1 - Netflix Dataset"
+author: "Group 3"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(readxl)
+
+# Load the dataset
+netflix <- read_excel("netflix_titlesxls.xlsx")
+```
+
+## 1. Print the structure of your dataset
+
+```{r}
+str(netflix)
+```
+
+## 2. List the variables in your dataset
+
+```{r}
+names(netflix)
+```
+
+## 3. Print the top 15 rows of your dataset
+
+```{r}
+head(netflix, 15)
+```
+
+## 4. User-defined function using a variable
+
+```{r}
+# Function to count how many shows exist for a given rating
+count_by_rating <- function(rating_value) {
+  sum(netflix$rating == rating_value, na.rm = TRUE)
+}
+
+# Example usage
+count_by_rating("TV-MA")
+```
+
+## 5. Filter rows based on logical criteria
+
+```{r}
+# Filter shows from Canada with TV-14 rating
+filtered_shows <- filter(netflix, country == "Canada", rating == "TV-14")
+head(filtered_shows)
+```
+
+## 6. Dependent & Independent Variables and Reshaping
+
+```{r}
+# Assume 'rating' depends on 'country'
+reshaped_data <- select(netflix, country, rating)
+reshaped_data <- drop_na(reshaped_data)
+head(reshaped_data)
+```
+
+## 7. Remove missing values
+
+```{r}
+netflix_clean <- na.omit(netflix)
+```
+
+## 8. Identify and remove duplicated data
+
+```{r}
+netflix_no_duplicates <- netflix_clean[!duplicated(netflix_clean), ]
+```
+
+## 9. Reorder multiple rows in descending order
+
+```{r}
+# Descending order by 'duration'
+netflix_sorted <- arrange(netflix_no_duplicates, desc(duration))
+head(netflix_sorted)
+```
+
+## 10. Rename some of the column names
+
+```{r}
+netflix_renamed <- rename(netflix_no_duplicates,
+                          ContentType = type,
+                          CountryName = country,
+                          ContentRating = rating,
+                          WatchDuration = duration,
+                          Genre = `listed_in`)
+```
+
+## 11. Add new variables using a mathematical function
+
+```{r}
+# Add new variable: Word count of 'duration'
+netflix_renamed$Duration_Length <- nchar(netflix_renamed$WatchDuration)
+netflix_renamed$Double_Duration_Length <- netflix_renamed$Duration_Length * 2
+
+head(select(netflix_renamed, WatchDuration, Duration_Length, Double_Duration_Length))
+```
+
+## 12. Create a training set using random number generator
+
+```{r}
+set.seed(42)
+train_set <- sample_n(netflix_renamed, 100)
+head(train_set)
+```
+
+## 13. Summary statistics
+
+```{r}
+summary(netflix_renamed)
+```
+
+## 14. Statistical functions: Mean, Median, Mode, Range
+
+```{r}
+# Use Duration_Length (numeric) for stats
+mean(netflix_renamed$Duration_Length)
+median(netflix_renamed$Duration_Length)
+
+# Mode function
+getmode <- function(v) {
+  uniqv <- unique(v)
+  uniqv[which.max(tabulate(match(v, uniqv)))]
+}
+getmode(netflix_renamed$Duration_Length)
+
+range(netflix_renamed$Duration_Length)
+```
+
+## 15. Scatter plot for 2 variables
+
+```{r}
+# Convert duration to numeric (for movies only)
+netflix_movies <- filter(netflix, type == "Movie")
+
+# Extract numeric duration from "duration" column (e.g., "90 min" → 90)
+netflix_movies$duration_num <- as.numeric(gsub(" min", "", netflix_movies$duration))
+
+# Scatter plot
+ggplot(netflix_movies, aes(x = release_year, y = duration_num)) +
+  geom_point(alpha = 0.5, color = "darkred") +
+  labs(
+    title = "Scatter Plot: Movie Duration vs Release Year",
+    x = "Release Year",
+    y = "Duration (minutes)"
+  ) +
+  theme_minimal()
+```
+
+## 16. Bar plot for 2 variables
+
+```{r}
+# Count number of entries for each type
+type_count <- netflix %>%
+  group_by(type) %>%
+  summarise(count = n())
+
+# Bar plot
+ggplot(type_count, aes(x = type, y = count, fill = type)) +
+  geom_bar(stat = "identity") +
+  labs(
+    title = "Bar Plot: Number of Movies vs TV Shows",
+    x = "Type",
+    y = "Count"
+  ) +
+  theme_minimal()
+```
+
+## 17. Pearson correlation between two variables
+
+```{r}
+# Correlation between duration character length and its double
+cor(netflix_renamed$Duration_Length, netflix_renamed$Double_Duration_Length, method = "pearson")
+```
+
+## Footer
+
+**GitHub Repository:** [https://github.com/seswaran03/netflix-data-analysis-group3](https://github.com/seswaran03/netflix-data-analysis-group3)
